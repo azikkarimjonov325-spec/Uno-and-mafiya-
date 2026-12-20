@@ -1,0 +1,179 @@
+{
+  "entities": {
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Private owner-only user account preferences and PII isolation record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "preferredLanguage": { "type": "string", "enum": ["en", "ru", "uz"] },
+        "soundEnabled": { "type": "boolean" },
+        "compactMobileCards": { "type": "boolean" },
+        "autoScrollChat": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "preferredLanguage", "soundEnabled", "compactMobileCards", "autoScrollChat", "createdAt", "updatedAt"]
+    },
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Public gaming profile without PII containing display stats for UNO and MAFIA.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "avatarId": { "type": "string", "enum": ["crown", "spade", "rose", "emerald", "azure", "amber"] },
+        "preferredLanguage": { "type": "string", "enum": ["en", "ru", "uz"] },
+        "coins": { "type": "integer" },
+        "unoWins": { "type": "integer" },
+        "unoGames": { "type": "integer" },
+        "mafiaWins": { "type": "integer" },
+        "mafiaGames": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "avatarId", "preferredLanguage", "coins", "unoWins", "unoGames", "mafiaWins", "mafiaGames", "createdAt", "updatedAt"]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Owner-scoped match result record for either UNO or MAFIA.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gameType": { "type": "string", "enum": ["uno", "mafia"] },
+        "mode": { "type": "string", "enum": ["bots", "online"] },
+        "outcome": { "type": "string", "enum": ["win", "loss"] },
+        "score": { "type": "integer" },
+        "playersCount": { "type": "integer" },
+        "roleOrNote": { "type": "string", "maxLength": 48 },
+        "createdAtIso": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "gameType", "mode", "outcome", "score", "playersCount", "roleOrNote", "createdAtIso", "createdAt"]
+    },
+    "UnoRoom": {
+      "title": "UnoRoom",
+      "description": "Independent real-time UNO multiplayer room lobby state.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 6, "maxLength": 6, "pattern": "^[A-Z0-9]{6}$" },
+        "gameType": { "type": "string", "enum": ["uno"] },
+        "isPrivate": { "type": "boolean" },
+        "hostId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hostName": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "status": { "type": "string", "enum": ["lobby", "playing", "finished"] },
+        "maxPlayers": { "type": "integer" },
+        "minPlayers": { "type": "integer" },
+        "playerCount": { "type": "integer" },
+        "stackDrawCards": { "type": "boolean" },
+        "sessionId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gameMode": { "type": "string", "enum": ["online"] },
+        "playerOrder": { "type": "array", "items": { "type": "string" } },
+        "playersSnapshot": { "type": "array", "items": { "type": "object" } },
+        "initialState": { "type": "object" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "gameType", "isPrivate", "hostId", "hostName", "status", "maxPlayers", "minPlayers", "playerCount", "stackDrawCards", "createdAt", "updatedAt"]
+    },
+    "MafiaRoom": {
+      "title": "MafiaRoom",
+      "description": "Independent real-time MAFIA multiplayer room lobby state.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 6, "maxLength": 6, "pattern": "^[A-Z0-9]{6}$" },
+        "gameType": { "type": "string", "enum": ["mafia"] },
+        "isPrivate": { "type": "boolean" },
+        "hostId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hostName": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "status": { "type": "string", "enum": ["lobby", "playing", "finished"] },
+        "maxPlayers": { "type": "integer" },
+        "minPlayers": { "type": "integer" },
+        "playerCount": { "type": "integer" },
+        "nightDurationSec": { "type": "integer" },
+        "dayDurationSec": { "type": "integer" },
+        "voteDurationSec": { "type": "integer" },
+        "sessionId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gameMode": { "type": "string", "enum": ["online"] },
+        "playerOrder": { "type": "array", "items": { "type": "string" } },
+        "playersSnapshot": { "type": "array", "items": { "type": "object" } },
+        "initialState": { "type": "object" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "gameType", "isPrivate", "hostId", "hostName", "status", "maxPlayers", "minPlayers", "playerCount", "nightDurationSec", "dayDurationSec", "voteDurationSec", "createdAt", "updatedAt"]
+    },
+    "RoomPlayer": {
+      "title": "RoomPlayer",
+      "description": "Connected player presence and ready state inside a UNO or MAFIA room subcollection.",
+      "type": "object",
+      "properties": {
+        "playerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "avatarId": { "type": "string", "enum": ["crown", "spade", "rose", "emerald", "azure", "amber"] },
+        "isHost": { "type": "boolean" },
+        "isBot": { "type": "boolean" },
+        "ready": { "type": "boolean" },
+        "alive": { "type": "boolean" },
+        "hasVoted": { "type": "boolean" },
+        "actionSubmitted": { "type": "boolean" },
+        "revealedRole": { "type": ["string", "null"], "enum": ["don", "mafia", "doctor", "detective", "citizen", null] },
+        "status": { "type": "string", "enum": ["online", "away", "offline"] },
+        "lastSeenMs": { "type": "integer" },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["playerId", "name", "avatarId", "isHost", "ready", "status", "lastSeenMs", "joinedAt", "updatedAt"]
+    },
+    "MafiaPrivateRole": {
+      "title": "MafiaPrivateRole",
+      "description": "Immutable secret role assignment scoped to a single Mafia match session and unique playerId. Readable only by that player.",
+      "type": "object",
+      "properties": {
+        "playerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sessionId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["don", "mafia", "doctor", "detective", "citizen"] },
+        "team": { "type": "string", "enum": ["mafia", "town"] },
+        "assignedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["playerId", "sessionId", "role", "team", "assignedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserPrivate" },
+      "description": "Private account settings and PII strictly readable and writable only by the authenticated owner."
+    },
+    "/profiles/{userId}": {
+      "schema": { "$ref": "PlayerProfile" },
+      "description": "Public gaming profile stats with zero PII."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "MatchRecord" },
+      "description": "Owner-scoped UNO and MAFIA match history records."
+    },
+    "/uno_rooms/{roomCode}": {
+      "schema": { "$ref": "UnoRoom" },
+      "description": "Real-time UNO rooms completely separated from MAFIA."
+    },
+    "/uno_rooms/{roomCode}/players/{playerId}": {
+      "schema": { "$ref": "RoomPlayer" },
+      "description": "Real-time player presence and ready state inside a UNO room."
+    },
+    "/mafia_rooms/{roomCode}": {
+      "schema": { "$ref": "MafiaRoom" },
+      "description": "Real-time MAFIA rooms completely separated from UNO."
+    },
+    "/mafia_rooms/{roomCode}/players/{playerId}": {
+      "schema": { "$ref": "RoomPlayer" },
+      "description": "Real-time player presence, ready state, and public gameplay status inside a MAFIA room."
+    },
+    "/mafia_rooms/{roomCode}/sessions/{sessionId}/roles/{playerId}": {
+      "schema": { "$ref": "MafiaPrivateRole" },
+      "description": "Immutable per-player secret role assignment for a Mafia match session."
+    }
+  }
+}

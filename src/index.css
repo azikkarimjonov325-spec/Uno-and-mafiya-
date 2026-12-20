@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-obsidian: #0B0812;
+  --color-plum-deep: #140E21;
+  --color-plum-surface: #1B132B;
+  --color-plum-elevated: #231938;
+  --color-gold: #D4AF37;
+  --color-gold-bright: #F2CE5B;
+}
+
+@layer base {
+  html, body, #root {
+    min-height: 100%;
+    background-color: #0B0812;
+    color: #F4F0FA;
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Custom subtle scrollbars for card hands and chat panels */
+.hub-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.hub-scroll::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+}
+.hub-scroll::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.35);
+  border-radius: 9999px;
+}
+.hub-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.55);
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes cardDeal {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fadeInUp {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-card-deal {
+  animation: cardDeal 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hub-backdrop {
+  background-color: #0B0812;
+  background-image:
+    radial-gradient(ellipse 75% 50% at 20% 0%, rgba(124, 58, 237, 0.18), transparent 65%),
+    radial-gradient(ellipse 65% 45% at 85% 5%, rgba(212, 175, 55, 0.10), transparent 60%),
+    radial-gradient(ellipse 60% 50% at 50% 100%, rgba(88, 28, 135, 0.14), transparent 70%);
+}
+
+.gold-glow-hover {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.gold-glow-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 48px -12px rgba(212, 175, 55, 0.22), 0 0 0 1px rgba(212, 175, 55, 0.45);
+}
+
+.uno-glow-hover {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.uno-glow-hover:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 22px 54px -14px rgba(225, 29, 72, 0.32), 0 0 0 1px rgba(242, 206, 91, 0.55);
+}
+
+.mafia-glow-hover {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.mafia-glow-hover:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 22px 54px -14px rgba(139, 92, 246, 0.34), 0 0 0 1px rgba(212, 175, 55, 0.55);
+}
+
+.text-balance {
+  text-wrap: balance;
+}

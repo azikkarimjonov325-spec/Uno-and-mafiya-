@@ -1,0 +1,451 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRoomCode(code) {
+      return code is string && code.size() == 6 && code.matches('^[A-Z0-9]{6}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidLang(lang) {
+      return lang is string && (lang == 'en' || lang == 'ru' || lang == 'uz');
+    }
+
+    function isValidAvatar(avatarId) {
+      return avatarId is string && (
+        avatarId == 'crown' ||
+        avatarId == 'spade' ||
+        avatarId == 'rose' ||
+        avatarId == 'emerald' ||
+        avatarId == 'azure' ||
+        avatarId == 'amber'
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserPrivate(data) {
+      return data.userId is string
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.email is string && data.email.size() <= 200
+        && isValidLang(data.preferredLanguage)
+        && data.soundEnabled is bool
+        && data.compactMobileCards is bool
+        && data.autoScrollChat is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlayerProfile(data) {
+      return data.userId is string
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 24
+        && isValidAvatar(data.avatarId)
+        && isValidLang(data.preferredLanguage)
+        && data.coins is int && data.coins >= 0 && data.coins <= 10000000
+        && data.unoWins is int && data.unoWins >= 0 && data.unoWins <= 100000
+        && data.unoGames is int && data.unoGames >= 0 && data.unoGames <= 100000
+        && data.mafiaWins is int && data.mafiaWins >= 0 && data.mafiaWins <= 100000
+        && data.mafiaGames is int && data.mafiaGames >= 0 && data.mafiaGames <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMatchRecord(data) {
+      return data.userId is string
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && (data.gameType == 'uno' || data.gameType == 'mafia')
+        && (data.mode == 'bots' || data.mode == 'online')
+        && (data.outcome == 'win' || data.outcome == 'loss')
+        && data.score is int && data.score >= 0 && data.score <= 99999
+        && data.playersCount is int && data.playersCount >= 2 && data.playersCount <= 12
+        && data.roleOrNote is string && data.roleOrNote.size() <= 48
+        && data.createdAtIso is string && data.createdAtIso.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSessionFields(data, maxPlayers) {
+      return (!('sessionId' in data) || (data.sessionId is string && data.sessionId.size() >= 6 && data.sessionId.size() <= 64 && data.sessionId.matches('^[a-zA-Z0-9_\\-]+$')))
+        && (!('gameMode' in data) || data.gameMode == 'online')
+        && (!('playerOrder' in data) || (data.playerOrder is list && data.playerOrder.size() >= 0 && data.playerOrder.size() <= maxPlayers))
+        && (!('playersSnapshot' in data) || (data.playersSnapshot is list && data.playersSnapshot.size() >= 0 && data.playersSnapshot.size() <= maxPlayers))
+        && (!('initialState' in data) || (data.initialState is map && data.initialState.size() <= 12))
+        && (!('startedAt' in data) || data.startedAt is timestamp);
+    }
+
+    function isValidUnoRoom(data) {
+      return isValidRoomCode(data.code)
+        && data.gameType == 'uno'
+        && data.isPrivate is bool
+        && isValidId(data.hostId)
+        && data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 24
+        && (data.status == 'lobby' || data.status == 'playing' || data.status == 'finished')
+        && data.maxPlayers is int && data.maxPlayers >= 2 && data.maxPlayers <= 4
+        && data.minPlayers is int && data.minPlayers == 2
+        && data.playerCount is int && data.playerCount >= 0 && data.playerCount <= data.maxPlayers
+        && data.stackDrawCards is bool
+        && isValidSessionFields(data, data.maxPlayers)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMafiaRoom(data) {
+      return isValidRoomCode(data.code)
+        && data.gameType == 'mafia'
+        && data.isPrivate is bool
+        && isValidId(data.hostId)
+        && data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 24
+        && (data.status == 'lobby' || data.status == 'playing' || data.status == 'finished')
+        && data.maxPlayers is int && data.maxPlayers >= 4 && data.maxPlayers <= 10
+        && data.minPlayers is int && data.minPlayers >= 3 && data.minPlayers <= 6
+        && data.playerCount is int && data.playerCount >= 0 && data.playerCount <= data.maxPlayers
+        && data.nightDurationSec is int && data.nightDurationSec >= 15 && data.nightDurationSec <= 60
+        && data.dayDurationSec is int && data.dayDurationSec >= 20 && data.dayDurationSec <= 120
+        && data.voteDurationSec is int && data.voteDurationSec >= 15 && data.voteDurationSec <= 60
+        && isValidSessionFields(data, data.maxPlayers)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMafiaRoleOrNull(val) {
+      return val == null || val == 'don' || val == 'mafia' || val == 'doctor' || val == 'detective' || val == 'citizen';
+    }
+
+    function isValidMafiaPrivateRole(data) {
+      return isValidId(data.playerId)
+        && data.sessionId is string && data.sessionId.size() >= 6 && data.sessionId.size() <= 64 && data.sessionId.matches('^[a-zA-Z0-9_\\-]+$')
+        && (data.role == 'don' || data.role == 'mafia' || data.role == 'doctor' || data.role == 'detective' || data.role == 'citizen')
+        && (data.team == 'mafia' || data.team == 'town')
+        && data.assignedAt is timestamp;
+    }
+
+    function isValidRoomPlayer(data) {
+      return isValidId(data.playerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 24
+        && isValidAvatar(data.avatarId)
+        && data.isHost is bool
+        && (!('isBot' in data) || data.isBot is bool)
+        && data.ready is bool
+        && (!('alive' in data) || data.alive is bool)
+        && (!('hasVoted' in data) || data.hasVoted is bool)
+        && (!('actionSubmitted' in data) || data.actionSubmitted is bool)
+        && (!('revealedRole' in data) || isValidMafiaRoleOrNull(data.revealedRole))
+        && (data.status == 'online' || data.status == 'away' || data.status == 'offline')
+        && data.lastSeenMs is int && data.lastSeenMs >= 0
+        && data.joinedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- /users/{userId}: Private PII & preferences (strictly owner-only) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isVerifiedUser()
+        && isValidUserPrivate(incoming())
+        && incoming().keys().hasAll(['userId', 'email', 'preferredLanguage', 'soundEnabled', 'compactMobileCards', 'autoScrollChat', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['userId', 'email', 'preferredLanguage', 'soundEnabled', 'compactMobileCards', 'autoScrollChat', 'createdAt', 'updatedAt'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isVerifiedUser()
+        && isValidUserPrivate(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['preferredLanguage', 'soundEnabled', 'compactMobileCards', 'autoScrollChat', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // --- /profiles/{userId}: Public gaming profile (NO PII) ---
+    match /profiles/{userId} {
+      allow get: if isValidId(userId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isVerifiedUser()
+        && isValidPlayerProfile(incoming())
+        && incoming().keys().hasAll(['userId', 'displayName', 'avatarId', 'preferredLanguage', 'coins', 'unoWins', 'unoGames', 'mafiaWins', 'mafiaGames', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['userId', 'displayName', 'avatarId', 'preferredLanguage', 'coins', 'unoWins', 'unoGames', 'mafiaWins', 'mafiaGames', 'createdAt', 'updatedAt'])
+        && incoming().coins == 250
+        && incoming().unoWins == 0
+        && incoming().unoGames == 0
+        && incoming().mafiaWins == 0
+        && incoming().mafiaGames == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isVerifiedUser()
+        && isValidPlayerProfile(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'avatarId', 'preferredLanguage', 'updatedAt']) ||
+          (
+            incoming().coins <= existing().coins + 50
+            && incoming().coins >= existing().coins
+            && incoming().unoWins >= existing().unoWins
+            && incoming().unoWins <= existing().unoWins + 1
+            && incoming().unoGames >= existing().unoGames
+            && incoming().unoGames <= existing().unoGames + 1
+            && incoming().mafiaWins >= existing().mafiaWins
+            && incoming().mafiaWins <= existing().mafiaWins + 1
+            && incoming().mafiaGames >= existing().mafiaGames
+            && incoming().mafiaGames <= existing().mafiaGames + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'unoWins', 'unoGames', 'mafiaWins', 'mafiaGames', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    // --- /matches/{matchId}: Owner-scoped match history ---
+    match /matches/{matchId} {
+      allow get: if isValidId(matchId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(matchId)
+        && isVerifiedUser()
+        && isValidMatchRecord(incoming())
+        && incoming().keys().hasAll(['userId', 'gameType', 'mode', 'outcome', 'score', 'playersCount', 'roleOrNote', 'createdAtIso', 'createdAt'])
+        && incoming().keys().hasOnly(['userId', 'gameType', 'mode', 'outcome', 'score', 'playersCount', 'roleOrNote', 'createdAtIso', 'createdAt'])
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // --- /uno_rooms/{roomCode}: Independent real-time UNO rooms ---
+    match /uno_rooms/{roomCode} {
+      allow get: if isValidRoomCode(roomCode) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.isPrivate == false && resource.data.status == 'lobby';
+      allow create: if isValidRoomCode(roomCode)
+        && isVerifiedUser()
+        && isValidUnoRoom(incoming())
+        && incoming().code == roomCode
+        && incoming().hostId == request.auth.uid
+        && incoming().status == 'lobby'
+        && incoming().playerCount == 1
+        && incoming().keys().hasAll(['code', 'gameType', 'isPrivate', 'hostId', 'hostName', 'status', 'maxPlayers', 'minPlayers', 'playerCount', 'stackDrawCards', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['code', 'gameType', 'isPrivate', 'hostId', 'hostName', 'status', 'maxPlayers', 'minPlayers', 'playerCount', 'stackDrawCards', 'createdAt', 'updatedAt'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidRoomCode(roomCode)
+        && isVerifiedUser()
+        && isValidUnoRoom(incoming())
+        && incoming().code == existing().code
+        && incoming().gameType == existing().gameType
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Host controls: rules, status transition, shared session state, player count cleanup, host transfer
+          (existing().hostId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'stackDrawCards', 'hostId', 'hostName', 'playerCount', 'isPrivate', 'sessionId', 'gameMode', 'playerOrder', 'playersSnapshot', 'initialState', 'startedAt', 'updatedAt'])) ||
+          // Player join/leave atomic count update (bounded +/- 1; non-hosts cannot hijack hostId)
+          (existing().status == 'lobby'
+            && incoming().playerCount == existing().playerCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['playerCount', 'updatedAt'])) ||
+          ((existing().status == 'lobby' || existing().status == 'playing')
+            && incoming().playerCount == existing().playerCount - 1
+            && incoming().playerCount >= 0
+            && incoming().diff(existing()).affectedKeys().hasOnly(['playerCount', 'updatedAt']))
+        );
+      allow delete: if isValidRoomCode(roomCode)
+        && isVerifiedUser()
+        && (existing().hostId == request.auth.uid || existing().playerCount <= 1);
+
+      // Master Gate players subcollection
+      match /players/{playerId} {
+        allow get: if isValidRoomCode(roomCode) && isValidId(playerId) && isSignedIn();
+        allow list: if isValidRoomCode(roomCode) && isSignedIn()
+          && exists(/databases/$(database)/documents/uno_rooms/$(roomCode));
+        allow create: if isValidRoomCode(roomCode)
+          && isValidId(playerId)
+          && isVerifiedUser()
+          && isValidRoomPlayer(incoming())
+          && incoming().playerId == playerId
+          && incoming().keys().hasAll(['playerId', 'name', 'avatarId', 'isHost', 'ready', 'status', 'lastSeenMs', 'joinedAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['playerId', 'name', 'avatarId', 'isHost', 'isBot', 'ready', 'status', 'lastSeenMs', 'joinedAt', 'updatedAt'])
+          && incoming().joinedAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/uno_rooms/$(roomCode))
+          && (
+            (request.auth.uid == playerId && (!('isBot' in incoming()) || incoming().isBot == false)) ||
+            (get(/databases/$(database)/documents/uno_rooms/$(roomCode)).data.hostId == request.auth.uid
+              && playerId.matches('^bot_[a-zA-Z0-9]+$')
+              && incoming().isBot == true
+              && incoming().isHost == false
+              && incoming().ready == true)
+          );
+        allow update: if isValidRoomCode(roomCode)
+          && isValidId(playerId)
+          && isVerifiedUser()
+          && isValidRoomPlayer(incoming())
+          && incoming().playerId == existing().playerId
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().updatedAt == request.time
+          && (
+            (request.auth.uid == playerId
+              && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'avatarId', 'ready', 'status', 'lastSeenMs', 'isHost', 'updatedAt'])) ||
+            (get(/databases/$(database)/documents/uno_rooms/$(roomCode)).data.hostId == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly(['isHost', 'status', 'updatedAt']))
+          );
+        allow delete: if isValidRoomCode(roomCode)
+          && isValidId(playerId)
+          && isVerifiedUser()
+          && (
+            request.auth.uid == playerId ||
+            get(/databases/$(database)/documents/uno_rooms/$(roomCode)).data.hostId == request.auth.uid ||
+            existing().status == 'offline'
+          );
+      }
+    }
+
+    // --- /mafia_rooms/{roomCode}: Independent real-time MAFIA rooms ---
+    match /mafia_rooms/{roomCode} {
+      allow get: if isValidRoomCode(roomCode) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.isPrivate == false && resource.data.status == 'lobby';
+      allow create: if isValidRoomCode(roomCode)
+        && isVerifiedUser()
+        && isValidMafiaRoom(incoming())
+        && incoming().code == roomCode
+        && incoming().hostId == request.auth.uid
+        && incoming().status == 'lobby'
+        && incoming().playerCount == 1
+        && incoming().keys().hasAll(['code', 'gameType', 'isPrivate', 'hostId', 'hostName', 'status', 'maxPlayers', 'minPlayers', 'playerCount', 'nightDurationSec', 'dayDurationSec', 'voteDurationSec', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['code', 'gameType', 'isPrivate', 'hostId', 'hostName', 'status', 'maxPlayers', 'minPlayers', 'playerCount', 'nightDurationSec', 'dayDurationSec', 'voteDurationSec', 'createdAt', 'updatedAt'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidRoomCode(roomCode)
+        && isVerifiedUser()
+        && isValidMafiaRoom(incoming())
+        && incoming().code == existing().code
+        && incoming().gameType == existing().gameType
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().hostId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'hostId', 'hostName', 'playerCount', 'isPrivate', 'nightDurationSec', 'dayDurationSec', 'voteDurationSec', 'sessionId', 'gameMode', 'playerOrder', 'playersSnapshot', 'initialState', 'startedAt', 'updatedAt'])) ||
+          (existing().status == 'lobby'
+            && incoming().playerCount == existing().playerCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['playerCount', 'updatedAt'])) ||
+          ((existing().status == 'lobby' || existing().status == 'playing')
+            && incoming().playerCount == existing().playerCount - 1
+            && incoming().playerCount >= 0
+            && incoming().diff(existing()).affectedKeys().hasOnly(['playerCount', 'updatedAt']))
+        );
+      allow delete: if isValidRoomCode(roomCode)
+        && isVerifiedUser()
+        && (existing().hostId == request.auth.uid || existing().playerCount <= 1);
+
+      match /players/{playerId} {
+        allow get: if isValidRoomCode(roomCode) && isValidId(playerId) && isSignedIn();
+        allow list: if isValidRoomCode(roomCode) && isSignedIn()
+          && exists(/databases/$(database)/documents/mafia_rooms/$(roomCode));
+        allow create: if isValidRoomCode(roomCode)
+          && isValidId(playerId)
+          && isVerifiedUser()
+          && isValidRoomPlayer(incoming())
+          && incoming().playerId == playerId
+          && incoming().keys().hasAll(['playerId', 'name', 'avatarId', 'isHost', 'ready', 'status', 'lastSeenMs', 'joinedAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['playerId', 'name', 'avatarId', 'isHost', 'isBot', 'ready', 'status', 'lastSeenMs', 'joinedAt', 'updatedAt'])
+          && incoming().joinedAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/mafia_rooms/$(roomCode))
+          && (
+            (request.auth.uid == playerId && (!('isBot' in incoming()) || incoming().isBot == false)) ||
+            (get(/databases/$(database)/documents/mafia_rooms/$(roomCode)).data.hostId == request.auth.uid
+              && playerId.matches('^bot_[a-zA-Z0-9]+$')
+              && incoming().isBot == true
+              && incoming().isHost == false
+              && incoming().ready == true)
+          );
+        allow update: if isValidRoomCode(roomCode)
+          && isValidId(playerId)
+          && isVerifiedUser()
+          && isValidRoomPlayer(incoming())
+          && incoming().playerId == existing().playerId
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().updatedAt == request.time
+          && (
+            // Self can update profile/presence/ready, and can mark own vote/action ONLY while alive
+            (request.auth.uid == playerId
+              && (
+                incoming().diff(existing()).affectedKeys().hasOnly(['name', 'avatarId', 'ready', 'status', 'lastSeenMs', 'isHost', 'updatedAt']) ||
+                ((!('alive' in existing()) || existing().alive == true)
+                  && incoming().diff(existing()).affectedKeys().hasOnly(['hasVoted', 'actionSubmitted', 'lastSeenMs', 'status', 'updatedAt']))
+              )) ||
+            // Host manages host transfer, presence cleanup, and authoritative Mafia public status (alive/revealedRole/hasVoted/actionSubmitted)
+            (get(/databases/$(database)/documents/mafia_rooms/$(roomCode)).data.hostId == request.auth.uid
+              && (!('revealedRole' in incoming()) || incoming().revealedRole == null || ('alive' in incoming() && incoming().alive == false) || getAfter(/databases/$(database)/documents/mafia_rooms/$(roomCode)).data.status == 'finished')
+              && incoming().diff(existing()).affectedKeys().hasOnly(['isHost', 'status', 'alive', 'hasVoted', 'actionSubmitted', 'revealedRole', 'updatedAt']))
+          );
+        allow delete: if isValidRoomCode(roomCode)
+          && isValidId(playerId)
+          && isVerifiedUser()
+          && (
+            request.auth.uid == playerId ||
+            get(/databases/$(database)/documents/mafia_rooms/$(roomCode)).data.hostId == request.auth.uid ||
+            existing().status == 'offline'
+          );
+      }
+
+      // Immutable per-player private secret role docs (NEVER listable, NEVER modifiable once assigned)
+      match /sessions/{sessionId}/roles/{playerId} {
+        allow get: if isValidRoomCode(roomCode)
+          && isValidId(sessionId)
+          && isValidId(playerId)
+          && isSignedIn()
+          && (
+            request.auth.uid == playerId ||
+            (playerId.matches('^bot_[a-zA-Z0-9]+$')
+              && get(/databases/$(database)/documents/mafia_rooms/$(roomCode)).data.hostId == request.auth.uid)
+          );
+        allow list: if false;
+        allow create: if isValidRoomCode(roomCode)
+          && isValidId(sessionId)
+          && isValidId(playerId)
+          && isVerifiedUser()
+          && get(/databases/$(database)/documents/mafia_rooms/$(roomCode)).data.hostId == request.auth.uid
+          && isValidMafiaPrivateRole(incoming())
+          && incoming().playerId == playerId
+          && incoming().sessionId == sessionId
+          && incoming().assignedAt == request.time;
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}

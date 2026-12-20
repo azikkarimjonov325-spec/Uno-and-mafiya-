@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>UNO &amp; MAFIA — Gaming Hub</title>
+    <meta name="description" content="Play UNO and MAFIA as two independent games with bots or real-time private multiplayer rooms in Uzbek, Russian, and English." />
+    <meta property="og:title" content="UNO &amp; MAFIA — Gaming Hub" />
+    <meta property="og:description" content="Play UNO and MAFIA as two independent games with bots or real-time private multiplayer rooms in Uzbek, Russian, and English." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <!-- Yandex Games SDK loader (race-free promise; silent outside Yandex Games) -->
+    <script>
+      (function () {
+        var host = (location.hostname || '').toLowerCase();
+        var ref = (document.referrer || '').toLowerCase();
+        var isYandex =
+          host.indexOf('yandex') !== -1 ||
+          host.indexOf('yastatic.net') !== -1 ||
+          ref.indexOf('yandex') !== -1 ||
+          location.search.indexOf('yandex=1') !== -1;
+        if (window.YaGames) {
+          window.__yandexSdkPromise = Promise.resolve(true);
+          return;
+        }
+        if (!isYandex) {
+          window.__yandexSdkPromise = Promise.resolve(false);
+          return;
+        }
+        window.__yandexSdkPromise = new Promise(function (resolve) {
+          var ys = document.createElement('script');
+          ys.src = 'https://yandex.ru/games/sdk/v2';
+          ys.async = true;
+          var timer = setTimeout(function () { resolve(false); }, 6000);
+          ys.onload = function () { clearTimeout(timer); resolve(Boolean(window.YaGames)); };
+          ys.onerror = function () { clearTimeout(timer); resolve(false); };
+          document.head.appendChild(ys);
+        });
+      })();
+    </script>
+  </head>
+  <body class="bg-[#0B0812] text-[#F4F0FA] antialiased selection:bg-[#D4AF37]/30 selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

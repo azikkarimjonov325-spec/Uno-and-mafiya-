@@ -1,0 +1,6 @@
+{
+  "name": "UNO & MAFIA",
+  "description": "A cross-platform gaming hub featuring two completely independent games — UNO card game and MAFIA social deduction — with bots, real-time private multiplayer rooms, Firebase accounts, and Uzbek, Russian, and English localization.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
